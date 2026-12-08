@@ -7,10 +7,13 @@ Sources:
   * https://modapi.ai/api/pricing (public): model IDs, groups, endpoint types, tags, price ratios.
   * LiteLLM's model_prices_and_context_window.json: context size, output limit and capability
     flags of the same upstream model (ModAPI's public catalog does not publish limits).
-Price conversion (verified 2026-11-20 on 64 models against vendor list prices):
-  input $/1M = model_ratio * 2; output = input * completion_ratio. LLM_Standard group (ratio 1).
-Only models that are in LLM_Standard, speak the OpenAI endpoint, bill per token, and have a
-LiteLLM row with limits are shipped. Dated snapshots and deprecated models are left out; users
+Prices are the vendors' official rates (before any channel-group discount), in USD per 1M tokens:
+  per-token models: input = model_ratio * 2, output = input * completion_ratio (verified 2026-11-20
+  on 64 models against vendor list prices); models with a billing_expr use its entry tier
+  ("p * input + c * output"). ModAPI bills the official rate minus the discount of the key's group.
+Only models that are in at least one public channel group (the groups listed in group_ratio, minus
+Multimedia and auto; Tier_2/6/8/9 on 2026-12-07), speak the OpenAI chat or embedding endpoint, bill per token, and
+have a LiteLLM row with limits are shipped. Dated snapshots and deprecated models are left out; users
 can still add any model ID by hand (customizable-model).
 """
 import json
@@ -21,10 +24,13 @@ from pathlib import Path
 import yaml
 
 PLUGIN = Path(sys.argv[1])
-PRICING = json.loads(Path(sys.argv[2]).read_text())["data"]
+_CATALOG = json.loads(Path(sys.argv[2]).read_text())
+PRICING = _CATALOG["data"]
+PUBLIC_GROUPS = set(_CATALOG.get("group_ratio") or {}) - {"Multimedia", "auto"}
+ENTRY_TIER = re.compile(r"p\s*\*\s*([\d.]+)\s*\+\s*c\s*\*\s*([\d.]+)")
 COST = json.loads(Path(sys.argv[3]).read_text())
 
-DATED = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{4}|\d{6})$|-preview$|-latest$|-\d{4}-preview$")
+DATED = re.compile(r"-(\d{4}-\d{2}-\d{2}|\d{4}|\d{6}|\d{8})$|-preview$|-latest$|-\d{4}-preview$")
 # Vendor-stated specs checked by the ModAPI team on 2026-11-20; not channel-tested guarantees.
 # context, max output (None = unconfirmed, leave the max_tokens limit open), output parameter name, image input allowed
 SWAIN = {
@@ -56,6 +62,17 @@ def vendor_row(name: str):
     return None
 
 
+def official_price(item: dict):
+    """(input, output) official rate in USD per 1M tokens, or None."""
+    hit = ENTRY_TIER.search(item.get("billing_expr") or "")
+    if hit:
+        return float(hit.group(1)), float(hit.group(2))
+    if item.get("model_ratio") is not None:
+        inp = float(item["model_ratio"]) * 2
+        return inp, inp * float(item.get("completion_ratio") or 1)
+    return None
+
+
 def money(x: float) -> str:
     return f"{x:.6f}".rstrip("0").rstrip(".") or "0"
 
@@ -79,7 +96,7 @@ def swain_yaml(item: dict) -> dict:
         out_rule.update(default=min(4096, max_out), max=max_out)
     else:
         out_rule["default"] = 4096
-    inp = item["model_ratio"] * 2
+    inp, out = official_price(item)
     return {
         "model": name,
         "label": {"en_US": name},
@@ -88,7 +105,7 @@ def swain_yaml(item: dict) -> dict:
         "model_properties": {"mode": "chat", "context_size": context},
         "parameter_rules": [{"name": "temperature", "use_template": "temperature"},
                             {"name": "top_p", "use_template": "top_p"}, out_rule],
-        "pricing": {"input": money(inp), "output": money(inp * item.get("completion_ratio", 1)),
+        "pricing": {"input": money(inp), "output": money(out),
                     "unit": "0.000001", "currency": "USD"},
     }
 
@@ -122,7 +139,7 @@ def llm_yaml(item: dict, row: dict) -> dict:
                "help": {"en_US": "Plain text, any JSON object, or JSON that follows a schema."}}]
     if row.get("supports_response_schema"):
         rules.append({"name": "json_schema", "use_template": "json_schema"})
-    inp = item["model_ratio"] * 2
+    inp, out = official_price(item)
     return {
         "model": name,
         "label": {"en_US": name},
@@ -130,13 +147,13 @@ def llm_yaml(item: dict, row: dict) -> dict:
         "features": features,
         "model_properties": {"mode": "chat", "context_size": int(row["max_input_tokens"])},
         "parameter_rules": rules,
-        "pricing": {"input": money(inp), "output": money(inp * item.get("completion_ratio", 1)),
+        "pricing": {"input": money(inp), "output": money(out),
                     "unit": "0.000001", "currency": "USD"},
     }
 
 
 def embedding_yaml(item: dict, row: dict) -> dict:
-    inp = item["model_ratio"] * 2
+    inp = official_price(item)[0]
     return {
         "model": item["model_name"],
         "label": {"en_US": item["model_name"]},
@@ -158,8 +175,8 @@ def main() -> None:
     for item in PRICING:
         name = item["model_name"]
         tags = set((item.get("tags") or "").split(","))
-        ok = ("LLM_Standard" in (item.get("enable_groups") or []) and "openai" in (item.get("supported_endpoint_types") or [])
-              and item.get("quota_type") == 0 and item.get("model_ratio") is not None)
+        ok = (bool(PUBLIC_GROUPS & set(item.get("enable_groups") or [])) and {"openai", "embedding"} & set(item.get("supported_endpoint_types") or [])
+              and item.get("quota_type") == 0 and official_price(item) is not None)
         if not ok:
             continue
         if name in HOLD:

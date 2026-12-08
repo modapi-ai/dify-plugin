@@ -73,7 +73,7 @@ def supports_embeddings(entry: Mapping[str, Any]) -> bool:
 
 
 def usd_per_million(entry: Mapping[str, Any]) -> tuple[str, str] | None:
-    """Standard-group list price per million tokens, or None for models not billed per token."""
+    """Official rate per million tokens (before the channel-group discount), or None for models not billed per token."""
     if entry.get("quota_type") != 0 or entry.get("model_ratio") is None:
         return None
     input_price = float(entry["model_ratio"]) * 2

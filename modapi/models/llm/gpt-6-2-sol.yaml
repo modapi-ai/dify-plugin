@@ -1,6 +1,6 @@
-model: gemini-2.5-flash
+model: gpt-6.2-sol
 label:
-  en_US: gemini-2.5-flash
+  en_US: gpt-6.2-sol
 model_type: llm
 features:
 - tool-call
@@ -11,7 +11,7 @@ features:
 - structured-output
 model_properties:
   mode: chat
-  context_size: 1048576
+  context_size: 922000
 parameter_rules:
 - name: temperature
   use_template: temperature
@@ -21,7 +21,7 @@ parameter_rules:
   use_template: max_tokens
   default: 4096
   min: 1
-  max: 65536
+  max: 128000
 - name: response_format
   label:
     en_US: Response format
@@ -36,7 +36,7 @@ parameter_rules:
 - name: json_schema
   use_template: json_schema
 pricing:
-  input: '0.3'
-  output: '2.5'
+  input: '2'
+  output: '10'
   unit: '0.000001'
   currency: USD

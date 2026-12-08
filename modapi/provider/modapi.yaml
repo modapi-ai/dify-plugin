@@ -33,7 +33,7 @@ model_credential_schema:
     label:
       en_US: Model ID
     placeholder:
-      en_US: The exact model ID from modapi.ai/pricing, for example gpt-4.1-nano
+      en_US: The exact model ID from modapi.ai/pricing, for example gpt-5.4-nano
   credential_form_schemas:
     - variable: api_key
       label:

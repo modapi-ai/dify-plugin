@@ -1,6 +1,6 @@
 # ModAPI
 
-**Author:** modapi · **Version:** 0.1.0 · **Type:** model provider
+**Author:** modapi · **Version:** 0.1.1 · **Type:** model provider
 **Source:** https://github.com/modapi-ai/dify-plugin · **Contact:** support@modapi.ai
 
 Use chat and embedding models from OpenAI, Anthropic, Google, xAI and other vendors in Dify with one [ModAPI](https://modapi.ai) API key.
@@ -14,7 +14,7 @@ Without this plugin, a ModAPI user goes through the OpenAI-API-compatible provid
 - **Free key check.** Saving the key calls `GET /v1/models`, which costs nothing, instead of a paid chat request.
 - **Real token counts on streams.** Streaming requests ask for usage in the last chunk, so Dify records the tokens ModAPI bills.
 
-Controls that live on the ModAPI key apply to every request from Dify: each key can have its own model allowlist, IP allowlist, spending quota, expiry date, channel group, and cross-group retry and failover order. For the text requests covered by the [data retention statement](https://modapi.ai/policies/zdr/), the LLM_Prime channel group uses upstream zero-data-retention routes by default.
+Controls that live on the ModAPI key apply to every request from Dify: each key can have its own model allowlist, IP allowlist, spending quota, expiry date, channel group, and cross-group retry and failover order. Data retention for text requests: see the [data retention statement](https://modapi.ai/policies/zdr/).
 
 ## Setup
 
@@ -35,7 +35,7 @@ GPT-5 series models have a 400K total context window, of which at most 272K can 
 
 Where a vendor states a limit only as "128K" or "1M", the plugin rounds it down to a decimal integer (128,000 or 1,000,000) rather than the binary 131,072 or 1,048,576, so Dify never allows more than the vendor states. Models whose maximum output is not published, such as `grok-4`, `deepseek-v3-1` and `qwq-32b`, are not predefined; add them by ID if you need them.
 
-Listed prices are the standard channel group prices at the time of release, in USD per million tokens. ModAPI bills the actual usage at the price of the channel group your key uses; check [modapi.ai/pricing](https://modapi.ai/pricing) for current prices.
+Listed prices are the vendors' official rates at the time of release, in USD per million tokens. ModAPI bills actual usage at the official rate minus the discount of the channel group your key uses; check [modapi.ai/pricing](https://modapi.ai/pricing) for current prices.
 
 Image, video and audio generation models on ModAPI are not Dify model types and are not part of this plugin.
 

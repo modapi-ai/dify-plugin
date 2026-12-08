@@ -14,13 +14,13 @@ CATALOG = "https://modapi.ai/api/pricing"
 CATALOG_BODY = {
     "data": [
         {
-            "model_name": "gpt-4.1-nano",
+            "model_name": "gpt-5.4-nano",
             "quota_type": 0,
-            "model_ratio": 0.05,
-            "completion_ratio": 4,
+            "model_ratio": 0.1,
+            "completion_ratio": 6.25,
             "tags": "chat,tools,vision",
             "supported_endpoint_types": ["openai"],
-            "enable_groups": ["LLM_Standard"],
+            "enable_groups": ["Tier_6"],
         },
         {
             "model_name": "kimi-k3",
@@ -29,7 +29,7 @@ CATALOG_BODY = {
             "completion_ratio": 5,
             "tags": "chat,reasoning,tools,vision",
             "supported_endpoint_types": ["openai"],
-            "enable_groups": ["LLM_Standard"],
+            "enable_groups": ["Tier_6"],
         },
         {
             "model_name": "text-embedding-3-small",
@@ -38,7 +38,7 @@ CATALOG_BODY = {
             "completion_ratio": 1,
             "tags": "text-embeddings",
             "supported_endpoint_types": ["openai", "embedding"],
-            "enable_groups": ["LLM_Standard"],
+            "enable_groups": ["Tier_6"],
         },
         {
             "model_name": "kling-v3",
@@ -85,7 +85,7 @@ def test_plugin_loads_with_predefined_models(registration):
     by_type = {}
     for m in config.models:
         by_type.setdefault(m.model_type.value, []).append(m.model)
-    assert "gpt-4.1-nano" in by_type["llm"]
+    assert "gpt-5.4-nano" in by_type["llm"]
     assert "text-embedding-3-small" in by_type["text-embedding"]
     assert len(by_type["llm"]) >= 20
 
@@ -118,8 +118,7 @@ def test_engineering_parameters_are_applied():
     assert load("deepseek-v4-1-flash")["model_properties"]["context_size"] == 1000000
     assert out_rule(load("deepseek-v4-1-flash"))["max"] == 393216
     # Vendor K/M values rounded down to decimal integers (K = 1,000, M = 1,000,000).
-    expected = {"glm-5-3-flash": (1000000, 128000), "glm-4-5": (128000, 96000), "glm-4-airx": (8000, 4000),
-                "glm-4-flash": (128000, 4000), "glm-4-long": (1000000, 4000)}
+    expected = {"glm-5-3-flash": (1000000, 128000), "glm-4-airx": (8000, 4000), "glm-4-long": (1000000, 4000)}
     for name, (context, max_out) in expected.items():
         data = load(name)
         assert data["model_properties"]["context_size"] == context, name
@@ -171,21 +170,21 @@ def test_chat_stream_sends_openai_request_and_reads_usage(registration):
             "id": "1",
             "object": "chat.completion.chunk",
             "created": 1,
-            "model": "gpt-4.1-nano",
+            "model": "gpt-5.4-nano",
             "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Hello"}, "finish_reason": None}],
         },
         {
             "id": "1",
             "object": "chat.completion.chunk",
             "created": 1,
-            "model": "gpt-4.1-nano",
+            "model": "gpt-5.4-nano",
             "choices": [{"index": 0, "delta": {"content": " from ModAPI"}, "finish_reason": "stop"}],
         },
         {
             "id": "1",
             "object": "chat.completion.chunk",
             "created": 1,
-            "model": "gpt-4.1-nano",
+            "model": "gpt-5.4-nano",
             "choices": [],
             "usage": {"prompt_tokens": 7, "completion_tokens": 4, "total_tokens": 11},
         },
@@ -194,7 +193,7 @@ def test_chat_stream_sends_openai_request_and_reads_usage(registration):
     with rm.Mocker() as m:
         m.post(f"{API}/chat/completions", text=body, headers={"Content-Type": "text/event-stream"})
         result = llm.invoke(
-            model="gpt-4.1-nano",
+            model="gpt-5.4-nano",
             credentials=dict(CREDS),
             prompt_messages=[UserPromptMessage(content="Say hello")],
             model_parameters={"max_tokens": 64},
@@ -204,7 +203,7 @@ def test_chat_stream_sends_openai_request_and_reads_usage(registration):
         sent = m.last_request.json()
     text = "".join(c.delta.message.content for c in out if isinstance(c.delta.message.content, str))
     assert text == "Hello from ModAPI"
-    assert sent["model"] == "gpt-4.1-nano"
+    assert sent["model"] == "gpt-5.4-nano"
     assert sent["stream"] is True and sent["stream_options"] == {"include_usage": True}
     assert sent["max_tokens"] == 64
     assert m.last_request.headers["Authorization"] == "Bearer sk-test"

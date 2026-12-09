@@ -11,7 +11,7 @@ import requests
 API_BASE = "https://modapi.ai/v1"
 CATALOG_URL = "https://modapi.ai/api/pricing"
 PRICING_PAGE = "https://modapi.ai/pricing"
-USER_AGENT = "modapi-dify-plugin/0.1.0"
+USER_AGENT = "modapi-dify-plugin/0.1.2"
 TIMEOUT = (10, 30)
 _CATALOG_TTL = 600
 _catalog_cache: dict[str, Any] = {"at": 0.0, "models": {}}

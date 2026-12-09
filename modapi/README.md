@@ -1,6 +1,6 @@
 # ModAPI
 
-**Author:** modapi · **Version:** 0.1.1 · **Type:** model provider
+**Author:** modapi · **Version:** 0.1.2 · **Type:** model provider
 **Source:** https://github.com/modapi-ai/dify-plugin · **Contact:** support@modapi.ai
 
 Use chat and embedding models from OpenAI, Anthropic, Google, xAI and other vendors in Dify with one [ModAPI](https://modapi.ai) API key.
